@@ -1,6 +1,6 @@
 from dataclasses import field
-
 import flet as ft
+import math
 
 
 @ft.control
@@ -25,12 +25,17 @@ class ExtraActionButton(CalcButton):
     bgcolor: ft.Colors = ft.Colors.BLUE_GREY_100
     color: ft.Colors = ft.Colors.BLACK
 
+@ft.control
+class SciButton(CalcButton):
+    bgcolor: ft.Colors = ft.Colors.GREY_900
+    color: ft.Colors = ft.Colors.WHITE
+
 
 @ft.control
 class CalculatorApp(ft.Container):
     def init(self):
         self.reset()
-        self.width = 350
+        self.width = 580
         self.bgcolor = ft.Colors.BLACK
         self.border_radius = ft.BorderRadius.all(20)
         self.padding = 20
@@ -44,6 +49,8 @@ class CalculatorApp(ft.Container):
                 ),
                 ft.Row(
                     controls=[
+                        SciButton(content="π", on_click=self.button_clicked),
+                        SciButton(content="e", on_click=self.button_clicked),
                         ExtraActionButton(content="AC", on_click=self.button_clicked),
                         ExtraActionButton(content="+/-", on_click=self.button_clicked),
                         ExtraActionButton(content="%", on_click=self.button_clicked),
@@ -52,6 +59,8 @@ class CalculatorApp(ft.Container):
                 ),
                 ft.Row(
                     controls=[
+                        SciButton(content="sin", on_click=self.button_clicked),
+                        SciButton(content="cos", on_click=self.button_clicked),
                         DigitButton(content="7", on_click=self.button_clicked),
                         DigitButton(content="8", on_click=self.button_clicked),
                         DigitButton(content="9", on_click=self.button_clicked),
@@ -60,6 +69,8 @@ class CalculatorApp(ft.Container):
                 ),
                 ft.Row(
                     controls=[
+                        SciButton(content="tan", on_click=self.button_clicked),
+                        SciButton(content="√", on_click=self.button_clicked),
                         DigitButton(content="4", on_click=self.button_clicked),
                         DigitButton(content="5", on_click=self.button_clicked),
                         DigitButton(content="6", on_click=self.button_clicked),
@@ -68,6 +79,8 @@ class CalculatorApp(ft.Container):
                 ),
                 ft.Row(
                     controls=[
+                        SciButton(content="x²", on_click=self.button_clicked),
+                        SciButton(content="log", on_click=self.button_clicked),
                         DigitButton(content="1", on_click=self.button_clicked),
                         DigitButton(content="2", on_click=self.button_clicked),
                         DigitButton(content="3", on_click=self.button_clicked),
@@ -76,6 +89,8 @@ class CalculatorApp(ft.Container):
                 ),
                 ft.Row(
                     controls=[
+                        SciButton(content="ln", on_click=self.button_clicked),
+                        SciButton(content="x!", on_click=self.button_clicked),
                         DigitButton(
                             content="0", expand=2, on_click=self.button_clicked
                         ),
@@ -129,6 +144,55 @@ class CalculatorApp(ft.Container):
                 self.result.value = str(
                     self.format_number(abs(float(self.result.value)))
                 )
+
+        elif data in ("sin", "cos", "tan", "√", "x²", "log", "ln", "x!"):
+            val = float(self.result.value)
+            if data == "sin":
+                res = math.sin(math.radians(val))
+            elif data == "cos":
+                res = math.cos(math.radians(val))
+            elif data == "tan":
+                res = math.tan(math.radians(val))
+            elif data == "√":
+                if val < 0:
+                    self.result.value = "Error"
+                    self.reset()
+                    self.update()
+                    return
+                res = math.sqrt(val)
+            elif data == "x²":
+                res = val ** 2
+            elif data == "log":
+                if val <= 0:
+                    self.result.value = "Error"
+                    self.reset()
+                    self.update()
+                    return
+                res = math.log10(val)
+            elif data == "ln":
+                if val <= 0:
+                    self.result.value = "Error"
+                    self.reset()
+                    self.update()
+                    return
+                res = math.log(val)
+            elif data == "x!":
+                if val < 0 or val % 1 != 0:
+                    self.result.value = "Error"
+                    self.reset()
+                    self.update()
+                    return
+                res = math.factorial(int(val))
+
+            self.result.value = str(self.format_number(round(res, 10)))
+            self.new_operand = True
+
+        elif data in ("π", "e"):
+            if data == "π":
+                self.result.value = str(round(math.pi, 10))
+            elif data == "e":
+                self.result.value = str(round(math.e, 10))
+            self.new_operand = True
 
         self.update()
 

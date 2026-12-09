@@ -129,73 +129,122 @@ def build_weather_icon(icon_code):
         if sub_icon and sub_icon != main_icon:
             icon_widget = ft.Row(
                 [
-                    ft.Image(src=f"weather/{main_icon}.svg", width=42, height=42),
-                    ft.Icon(ft.Icons.ARROW_FORWARD, size=14, color=ft.Colors.GREY),
-                    ft.Image(src=f"weather/{sub_icon}.svg", width=42, height=42),
+                    ft.Image(src=f"weather/{main_icon}.svg", width=38, height=38),
+                    ft.Icon(ft.Icons.ARROW_FORWARD, size=14, color=ft.Colors.BLUE_GREY_300),
+                    ft.Image(src=f"weather/{sub_icon}.svg", width=38, height=38),
                 ],
-                spacing=4,
+                spacing=3,
+                tight=True,
+                alignment=ft.MainAxisAlignment.CENTER,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
             )
         else:
             icon_widget = ft.Image(src=f"weather/{main_icon}.svg", width=60, height=60)
 
-    return ft.Container(content=icon_widget, width=115, alignment=ft.Alignment.CENTER)
+    return ft.Container(
+        content=icon_widget,
+        width=124,
+        height=76,
+        padding=ft.Padding.symmetric(horizontal=6),
+        bgcolor="#F8FAFC",
+        border_radius=12,
+        alignment=ft.Alignment.CENTER,
+    )
+
+
+def build_info_badge(icon_name, text, text_color, bg_color):
+    return ft.Container(
+        content=ft.Row(
+            [
+                ft.Icon(icon_name, size=15, color=text_color),
+                ft.Text(text, size=12, weight=ft.FontWeight.W_600, color=text_color),
+            ],
+            spacing=5,
+            tight=True,
+        ),
+        padding=ft.Padding.symmetric(horizontal=10, vertical=5),
+        bgcolor=bg_color,
+        border_radius=20,
+    )
 
 
 def main(page: ft.Page):
     page.title = "気象庁 天気予報アプリ"
-    page.window.width = 700
-    page.window.height = 600
-    page.padding = 20
+    page.window.width = 740
+    page.window.height = 660
+    page.padding = 24
+    page.bgcolor = "#F1F5F9"
     page.scroll = ft.ScrollMode.AUTO
 
-    title = ft.Text("気象庁 天気予報アプリ", size=24, weight=ft.FontWeight.BOLD)
     pref_list = get_prefecture_list()
     code_lookup = {key: codes for key, _, codes in pref_list}
-    result_container = ft.Column(spacing=10)
+    date_badge = ft.Text("", size=14, weight=ft.FontWeight.W_600, color=ft.Colors.BLUE_GREY_600)
+    result_container = ft.Column(spacing=12)
 
     def load_weather(selected_key):
         if not selected_key:
             return
 
-        result_container.controls = [ft.ProgressRing(), ft.Text("データを取得中...")]
+        result_container.controls = [
+            ft.Container(
+                content=ft.Row(
+                    [ft.ProgressRing(width=24, height=24), ft.Text("最新の天気データを取得中...", size=14)],
+                    spacing=12,
+                ),
+                padding=20,
+            )
+        ]
         page.update()
 
         try:
             target_codes = code_lookup[selected_key]
             date_str, areas = get_weather_data(target_codes)
+            date_badge.value = f"対象日: {date_str}"
 
-            cards = [
-                ft.Text(f"【{date_str} の天気予報】", size=18, weight=ft.FontWeight.BOLD)
-            ]
-
+            cards = []
             for area in areas:
                 details = [
-                    ft.Text(area["name"], size=16, weight=ft.FontWeight.BOLD),
-                    ft.Text(area["weather"], size=15),
+                    ft.Text(
+                        area["name"],
+                        size=17,
+                        weight=ft.FontWeight.BOLD,
+                        color="#1E293B",
+                    ),
+                    ft.Text(
+                        area["weather"],
+                        size=14,
+                        color="#334155",
+                    ),
                 ]
                 if area["note"]:
                     details.append(
                         ft.Text(
                             f"※ {area['note']}",
                             size=12,
-                            color=ft.Colors.BLUE_GREY_700,
+                            color="#64748B",
                         )
                     )
                 details.append(
-                    ft.Row(
-                        [
-                            ft.Text(
-                                f"降水確率: {area['pop']}",
-                                size=13,
-                                color=ft.Colors.BLUE_700,
-                            ),
-                            ft.Text(
-                                area["temp"],
-                                size=13,
-                                color=ft.Colors.DEEP_ORANGE_700,
-                            ),
-                        ],
-                        spacing=15,
+                    ft.Container(
+                        content=ft.Row(
+                            [
+                                build_info_badge(
+                                    ft.Icons.WATER_DROP,
+                                    f"降水確率 {area['pop']}",
+                                    "#0369A1",
+                                    "#E0F2FE",
+                                ),
+                                build_info_badge(
+                                    ft.Icons.THERMOSTAT,
+                                    area["temp"],
+                                    "#C2410C",
+                                    "#FFEDD5",
+                                ),
+                            ],
+                            spacing=10,
+                            wrap=True,
+                        ),
+                        margin=ft.Margin.only(top=4),
                     )
                 )
 
@@ -204,40 +253,94 @@ def main(page: ft.Page):
                         content=ft.Row(
                             [
                                 build_weather_icon(area["icon"]),
-                                ft.Column(details, spacing=4),
+                                ft.Column(details, spacing=5, expand=True),
                             ],
-                            spacing=15,
+                            spacing=18,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         ),
-                        padding=15,
-                        border=ft.Border.all(1, ft.Colors.BLUE_GREY_100),
-                        border_radius=8,
-                        bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
+                        padding=16,
+                        border_radius=14,
+                        bgcolor=ft.Colors.WHITE,
+                        border=ft.Border.all(1, "#E2E8F0"),
+                        shadow=ft.BoxShadow(
+                            spread_radius=0,
+                            blur_radius=8,
+                            color="#0F172A0D",
+                            offset=ft.Offset(0, 2),
+                        ),
                     )
                 )
 
             result_container.controls = cards
 
-        except Exception as err:
+        except Exception:
             result_container.controls = [
-                ft.Text(f"エラーが発生しました: {err}", color=ft.Colors.RED)
+                ft.Container(
+                    content=ft.Text(
+                        "天気データの取得に失敗しました。通信環境を確認して再度お試しください。",
+                        color=ft.Colors.RED_700,
+                    ),
+                    padding=16,
+                    bgcolor="#FEF2F2",
+                    border_radius=10,
+                )
             ]
 
         page.update()
 
     dropdown = ft.Dropdown(
-        label="都道府県を選択してください",
-        width=300,
+        label="都道府県を選択",
+        width=260,
         value="130000",
+        bgcolor=ft.Colors.WHITE,
+        border=ft.OutlineInputBorder(border_radius=10),
         options=[
             ft.dropdown.Option(key=key, text=name) for key, name, _ in pref_list
         ],
         on_select=lambda e: load_weather(dropdown.value),
     )
 
+    header = ft.Container(
+        content=ft.Column(
+            [
+                ft.Row(
+                    [
+                        ft.Icon(ft.Icons.WB_SUNNY_ROUNDED, color="#F59E0B", size=28),
+                        ft.Text(
+                            "気象庁 天気予報",
+                            size=22,
+                            weight=ft.FontWeight.BOLD,
+                            color="#0F172A",
+                        ),
+                    ],
+                    spacing=10,
+                ),
+                ft.Row(
+                    [
+                        dropdown,
+                        date_badge,
+                    ],
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+            ],
+            spacing=14,
+        ),
+        padding=20,
+        bgcolor=ft.Colors.WHITE,
+        border_radius=16,
+        border=ft.Border.all(1, "#E2E8F0"),
+        shadow=ft.BoxShadow(
+            spread_radius=0,
+            blur_radius=10,
+            color="#0F172A0D",
+            offset=ft.Offset(0, 2),
+        ),
+    )
+
     page.add(
-        title,
-        ft.Row([dropdown], alignment=ft.MainAxisAlignment.START),
-        ft.Divider(),
+        header,
+        ft.Container(height=6),
         result_container,
     )
 
